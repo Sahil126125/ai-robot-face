@@ -19,7 +19,6 @@
       user-select: none;
     }
 
-    /* Rotate prompt if held vertically */
     #rotateOverlay {
       display: none;
       position: fixed;
@@ -38,7 +37,6 @@
       #rotateOverlay { display: flex; }
     }
 
-    /* Compact Floating Top HUD */
     .hud-top {
       position: fixed;
       top: 10px;
@@ -72,7 +70,6 @@
     }
     .badge.offline { color: #ffaa00; border: 1px solid rgba(255, 170, 0, 0.4); }
 
-    /* Full-Screen Horizontal Face */
     .face-stage {
       flex: 1;
       display: flex;
@@ -84,7 +81,6 @@
       height: 100%;
     }
 
-    /* Eyebrows + Eyes Row */
     .upper-face {
       display: flex;
       gap: 130px;
@@ -99,7 +95,6 @@
       position: relative;
     }
 
-    /* Eyebrows */
     .brow {
       width: 110px;
       height: 12px;
@@ -113,7 +108,6 @@
     .face-stage.happy .brow { transform: translateY(-10px); background: #00ff88; }
     .face-stage.listening .brow { transform: translateY(-6px); background: #00ff88; }
 
-    /* Realistic Stylized Eyes */
     .eyeball {
       width: 125px;
       height: 125px;
@@ -145,7 +139,6 @@
       border-radius: 50%;
       position: relative;
     }
-    /* Eye catchlight reflection */
     .pupil::after {
       content: "";
       position: absolute;
@@ -157,7 +150,6 @@
       border-radius: 50%;
     }
 
-    /* Eyelid for natural blinking & happy squint */
     .eyelid {
       position: absolute;
       top: -100%;
@@ -170,7 +162,6 @@
     }
     .eyeball.blink .eyelid { top: 0%; }
 
-    /* Lower cheek curve for smiling */
     .cheek-cut {
       position: absolute;
       bottom: -45px;
@@ -185,7 +176,6 @@
     .face-stage.listening .iris { background: radial-gradient(circle, #005533 20%, #00ff88 85%); }
     .face-stage.thinking .iris { background: radial-gradient(circle, #663d00 20%, #ffaa00 85%); }
 
-    /* Cheeks Blush */
     .cheeks {
       position: absolute;
       width: 380px;
@@ -204,7 +194,6 @@
     }
     .face-stage.happy .blush { background: rgba(255, 90, 140, 0.6); }
 
-    /* Realistic Animated Mouth */
     .mouth-wrap {
       height: 75px;
       display: flex;
@@ -222,7 +211,6 @@
       transition: height 0.08s ease, width 0.08s ease, border-radius 0.15s ease;
       box-shadow: 0 0 20px rgba(255, 107, 139, 0.35);
     }
-    /* Tongue inside open mouth */
     .tongue {
       position: absolute;
       bottom: -14px;
@@ -239,7 +227,6 @@
       border-radius: 10px 10px 60px 60px;
     }
 
-    /* Bottom Subtitle + Mic */
     .hud-bottom {
       position: fixed;
       bottom: 10px;
@@ -276,13 +263,11 @@
 </head>
 <body>
 
-  <!-- Portrait Warning -->
   <div id="rotateOverlay">
     <h2>🔄 Rotate Phone Horizontally</h2>
     <p>Turn your mobile sideways (Landscape mode) for the full robot face.</p>
   </div>
 
-  <!-- Top Controls -->
   <div class="hud-top">
     <div class="hud-group">
       <button class="btn" id="usbBtn" onclick="connectUSB()">🔌 Arduino USB</button>
@@ -295,7 +280,6 @@
     </div>
   </div>
 
-  <!-- Full-Screen Robot Face -->
   <div class="face-stage" id="faceStage">
     <div class="upper-face">
       <div class="eye-unit">
@@ -329,14 +313,14 @@
     </div>
   </div>
 
-  <!-- Bottom Subtitle & Mic -->
   <div class="hud-bottom">
     <div id="subtitle">Tap ⛶ Fullscreen, connect USB, then tap 🎤 to talk</div>
     <button class="btn" id="micBtn" onclick="toggleListen()">🎤</button>
   </div>
 
   <script>
-    let port, writer;
+    let usbDevice = null;
+    let outEndpoint = 4;
     let apiKey = localStorage.getItem("GEMINI_KEY") || "";
     let isListening = false;
     let mouthTimer = null;
@@ -349,7 +333,6 @@
     const irisL = document.getElementById("irisL");
     const irisR = document.getElementById("irisR");
 
-    // Lock orientation to landscape when entering fullscreen
     async function goFullscreen() {
       try {
         await document.documentElement.requestFullscreen();
@@ -359,7 +342,6 @@
       } catch (e) {}
     }
 
-    // Monitor Online/Offline Status
     function updateNetworkBadge() {
       if (navigator.onLine && apiKey) {
         netBadge.textContent = "🟢 AI Online";
@@ -382,7 +364,6 @@
       }
     }
 
-    // Natural Eye Blinking & Subtle Eye Movement
     setInterval(() => {
       document.getElementById("eyeL").classList.add("blink");
       document.getElementById("eyeR").classList.add("blink");
@@ -404,35 +385,70 @@
       irisR.style.transform = `translate(${x}px, ${y}px)`;
     }, 2400);
 
-    // Connect Arduino USB OTG
+    // WebUSB CDC Serial Connection for Arduino Uno (0x2341)
     async function connectUSB() {
-      if (!("serial" in navigator)) {
-        alert("Use Google Chrome on Android for USB Serial support.");
+      if (!("usb" in navigator)) {
+        alert("WebUSB not supported in this browser.");
         return;
       }
       try {
-        port = await navigator.serial.requestPort();
-        await port.open({ baudRate: 9600 });
-        writer = port.writable.getWriter();
+        usbDevice = await navigator.usb.requestDevice({
+          filters: [{ vendorId: 0x2341 }, { vendorId: 0x2a03 }]
+        });
+        await usbDevice.open();
+        if (usbDevice.configuration === null) {
+          await usbDevice.selectConfiguration(1);
+        }
+        // Claim CDC Data Interface (Interface 1 on Arduino Uno)
+        await usbDevice.claimInterface(1);
+
+        // Find OUT endpoint dynamically
+        const iface = usbDevice.configuration.interfaces[1].alternate;
+        const ep = iface.endpoints.find(e => e.direction === "out");
+        if (ep) outEndpoint = ep.endpointNumber;
+
+        // Set 9600 baud rate (0x2580 = 9600 in little-endian: 80 25 00 00)
+        const lineCoding = new Uint8Array([0x80, 0x25, 0x00, 0x00, 0x00, 0x00, 0x08]);
+        await usbDevice.controlTransferOut({
+          requestType: "class",
+          recipient: "interface",
+          request: 0x20, // SET_LINE_CODING
+          value: 0x00,
+          index: 0x00
+        }, lineCoding);
+
+        // Assert DTR + RTS (0x03)
+        await usbDevice.controlTransferOut({
+          requestType: "class",
+          recipient: "interface",
+          request: 0x22, // SET_CONTROL_LINE_STATE
+          value: 0x03,
+          index: 0x00
+        });
+
         const btn = document.getElementById("usbBtn");
-        btn.textContent = "✅ USB Connected";
+        btn.textContent = "✅ Uno Connected";
         btn.classList.add("connected");
       } catch (err) {
-        alert("USB Error: " + err.message);
+        alert("WebUSB Error: " + err.message);
       }
     }
 
     async function sendToArduino(cmd) {
-      if (!writer || !cmd) return;
-      await writer.write(new TextEncoder().encode(cmd));
+      if (!usbDevice || !cmd) return;
+      try {
+        const data = new TextEncoder().encode(cmd);
+        await usbDevice.transferOut(outEndpoint, data);
+      } catch (err) {
+        console.error("Send failed:", err);
+      }
     }
 
-    // Realistic Lip-Sync Mouth Animation
     function startTalkingMouth() {
       stopTalkingMouth();
       mouthTimer = setInterval(() => {
-        const openH = 14 + Math.floor(Math.random() * 44); // 14px to 58px open
-        const openW = 78 + Math.floor(Math.random() * 34); // dynamic width
+        const openH = 14 + Math.floor(Math.random() * 44);
+        const openW = 78 + Math.floor(Math.random() * 34);
         mouth.style.height = openH + "px";
         mouth.style.width = openW + "px";
       }, 110);
@@ -444,7 +460,6 @@
       mouth.style.width = "96px";
     }
 
-    // Speech Recognition
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = SpeechRecognition ? new SpeechRecognition() : null;
 
@@ -485,7 +500,6 @@
       if (!isListening) recognition.start();
     }
 
-    // Offline Fallback Brain (Works with ZERO Internet)
     function offlineBrain(text) {
       const q = text.toLowerCase();
       if (q.includes("hello") || q.includes("hi") || q.includes("namaste") || q.includes("shake")) {
@@ -512,7 +526,6 @@
       return { reply: "I heard you say " + text + ", but I am offline right now.", action: "S" };
     }
 
-    // Main Router: Online Gemini AI -> Automatic Offline Fallback
     async function processInput(promptText) {
       if (!navigator.onLine || !apiKey) {
         const res = offlineBrain(promptText);
@@ -548,7 +561,6 @@ End every reply with an action tag in brackets using ONLY: [H] handshake/wave, [
         const cleanText = raw.replace(/\[[HFBLRS]+\]/gi, "").trim();
         executeRobotResponse(cleanText, action);
       } catch (e) {
-        // Fallback to offline brain if internet drops mid-request
         const res = offlineBrain(promptText);
         executeRobotResponse(res.reply, res.action);
       }
