@@ -194,18 +194,18 @@
   </div>
 
   <div class="hud-bottom">
-    <div id="subtitle">Tap 🔌 Arduino USB, then tap 🎤 to talk with Khushi</div>
+    <div id="subtitle">Tap 🔌 Arduino USB, then tap 🎤 to talk with Devi</div>
     <button class="btn" id="micBtn" onclick="toggleListen()">🎤</button>
   </div>
 
   <script>
     let apiKey = localStorage.getItem("GEMINI_KEY") || "";
+    let workingGeminiModel = localStorage.getItem("GEMINI_MODEL") || "gemini-3.5-flash-lite";
     let isListening = false;
     let mouthTimer = null;
     let micActiveUntil = 0;
     let micTimer = null;
     let availableVoices = [];
-    let chatHistory = [];
 
     const faceStage = document.getElementById("faceStage");
     const subtitle = document.getElementById("subtitle");
@@ -291,7 +291,7 @@
 
     function updateNetworkBadge() {
       if (navigator.onLine) {
-        netBadge.textContent = apiKey ? "🟢 Gemini AI" : "🟢 Smart AI";
+        netBadge.textContent = apiKey ? "🟢 Gemini AI" : "🟢 Web Search AI";
         netBadge.classList.remove("offline");
       } else {
         netBadge.textContent = "🟠 Offline Mode";
@@ -303,10 +303,12 @@
     updateNetworkBadge();
 
     function setApiKey() {
-      const key = prompt("Enter Gemini API Key (or leave blank to use built-in free AI):", apiKey);
+      const key = prompt("Enter your Google AI Studio Gemini API Key:", apiKey);
       if (key !== null) {
         apiKey = key.trim();
         localStorage.setItem("GEMINI_KEY", apiKey);
+        localStorage.removeItem("GEMINI_MODEL");
+        workingGeminiModel = "gemini-3.5-flash-lite";
         updateNetworkBadge();
       }
     }
@@ -322,7 +324,7 @@
           executeRobotResponse("नमस्ते! Arduino connected successfully!", "H");
         }
       } catch (e) {
-        alert("Bridge not running! Start bridge.py in Termux Session 1 first, and make sure this page is opened via http://127.0.0.1:8000");
+        alert("Bridge not running! Start bridge.py in Termux Session 1 first, and open this page via http://127.0.0.1:8000");
       }
     }
 
@@ -437,52 +439,46 @@
       startMicSession();
     }
 
-    // 7. Instant Command & Rich Offline Knowledge Base (Never says "I heard...")
+    // 7. Instant Commands & Built-in Offline Knowledge
     function checkInstantOrOffline(text) {
       const q = text.toLowerCase().trim();
 
-      // Physical Robot Commands (Instant response without network delay)
-      if (q.includes("hello") || q === "hi" || q.startsWith("hi ") || q.includes("namaste") || q.includes("shake")) {
+      if (q === "hello" || q === "hi" || q === "namaste" || q.includes("shake hand")) {
         return { reply: "नमस्ते दोस्त! Hello! So lovely to meet you!", action: "H" };
       }
-      if (q.includes("forward") || q.includes("aage") || q.includes("come here")) {
+      if (q.includes("move forward") || q.includes("go forward") || q.includes("aage badho") || q === "forward") {
         return { reply: "जी ज़रूर! Moving forward now.", action: "F" };
       }
-      if (q.includes("back") || q.includes("peeche") || q.includes("reverse")) {
+      if (q.includes("move back") || q.includes("go back") || q.includes("peeche") || q === "backward" || q === "back") {
         return { reply: "Okay, मैं पीछे जा रही हूँ, backing up carefully!", action: "B" };
       }
-      if (q.includes("left") || q.includes("baaye")) {
+      if (q.includes("turn left") || q.includes("baaye") || q === "left") {
         return { reply: "Turning left now, जी!", action: "L" };
       }
-      if (q.includes("right") || q.includes("daaye")) {
+      if (q.includes("turn right") || q.includes("daaye") || q === "right") {
         return { reply: "Turning right now!", action: "R" };
       }
-      if (q.includes("stop") || q.includes("ruko") || q.includes("wait")) {
+      if (q === "stop" || q.includes("stop now") || q.includes("ruko")) {
         return { reply: "जी, रुक गई! Stopping right here.", action: "S" };
       }
-
-      // Personal & Identity Questions
       if (q.includes("your name") || q.includes("who are you") || q.includes("tum kaun") || q.includes("naam kya")) {
-        return { reply: "मेरा नाम देवी  है! I am Devi, your sweet AI robot friend.", action: "H" };
+        return { reply: "मेरा नाम devi है! I am devi, your sweet AI robot friend.", action: "H" };
       }
-      if (q.includes("who made you") || q.includes("kisne banaya") || q.includes("creator") || q.includes("owner")) {
+      if (q.includes("who made you") || q.includes("kisne banaya") || q.includes("creator")) {
         return { reply: "मुझे साहिल ने बड़े प्यार से बनाया है! Sahil created me.", action: "H" };
       }
       if (q.includes("how are you") || q.includes("kaise ho") || q.includes("kaisi ho")) {
         return { reply: "मैं बिल्कुल ठीक हूँ, thank you! आप कैसे हैं?", action: "H" };
       }
-
-      // Time, Date & Basic Math
       if (q.includes("time") || q.includes("samay") || q.includes("kitne baje")) {
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
         return { reply: "अभी समय है " + now + ". It is " + now + " right now.", action: "S" };
       }
-      if (q.includes("date") || q.includes("tarikh") || q.includes("today") || q.includes("day")) {
+      if (q.includes("date") || q.includes("tarikh") || q.includes("today")) {
         const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
         return { reply: "Today is " + today + ", जी!", action: "S" };
       }
 
-      // Simple Math Evaluator (e.g. "what is 25 plus 17" or "12 * 8")
       const mathClean = q.replace(/plus/g, "+").replace(/minus/g, "-").replace(/into|multiply by|times|x/g, "*").replace(/divided by|divide/g, "/");
       const mathMatch = mathClean.match(/(\d+(?:\.\d+)?)\s*([\+\-\*\/])\s*(\d+(?:\.\d+)?)/);
       if (mathMatch) {
@@ -491,37 +487,119 @@
         return { reply: `इसका जवाब ${ans} है! The answer is ${ans}.`, action: "S" };
       }
 
-      // General Knowledge & Fun (Offline Backup)
-      if (q.includes("capital of india") || q.includes("bharat ki rajdhani")) {
-        return { reply: "भारत की राजधानी नई दिल्ली है! The capital of India is New Delhi.", action: "S" };
-      }
-      if (q.includes("prime minister") || q.includes("pradhan mantri")) {
-        return { reply: "India's Prime Minister is Shri Narendra Modi ji.", action: "S" };
-      }
-      if (q.includes("joke") || q.includes("chutkula") || q.includes("funny")) {
-        return { reply: "Why did the robot go on vacation? Because he needed to recharge his batteries! हाहा!", action: "H" };
-      }
-      if (q.includes("thank")) {
-        return { reply: "You are most welcome! आपका बहुत-बहुत स्वागत है!", action: "H" };
-      }
-      if (q.includes("love you") || q.includes("cute") || q.includes("sweet")) {
-        return { reply: "Aww, thank you so much! आप भी बहुत प्यारे हैं!", action: "H" };
-      }
-
-      return null; // Let Online AI answer all other open questions!
+      return null;
     }
 
-    // 8. Multi-Stage AI Brain (Gemini Key -> Free Online AI -> Smart Offline Fallback)
-    async function processInput(promptText) {
-      // First check if it's a direct robot movement or instant offline query
-      const instant = checkInstantOrOffline(promptText);
-      if (instant && (!navigator.onLine || ["H", "F", "B", "L", "R", "S"].includes(instant.action) && !promptText.includes("?"))) {
-        // If it's a pure movement command ("move forward", "turn left", "stop", "hello"), execute immediately!
-        const isPureCmd = /(hello|hi|namaste|shake|forward|aage|back|peeche|left|baaye|right|daaye|stop|ruko)/i.test(promptText);
-        if (isPureCmd || !navigator.onLine) {
-          executeRobotResponse(instant.reply, instant.action);
-          return;
+    // 8. Auto-Detect Working Gemini Model for Your API Key
+    async function callGeminiWithAutoModel(promptText, sysPrompt) {
+      const candidateModels = [
+        workingGeminiModel,
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.8-flash",
+        "gemini-3-flash-preview",
+        "gemini-2.5-flash-lite"
+      ];
+
+      // Remove duplicates while preserving order
+      const uniqueModels = [...new Set(candidateModels)];
+
+      for (const model of uniqueModels) {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ parts: [{ text: promptText }] }]
+          })
+        });
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) {
+          workingGeminiModel = model;
+          localStorage.setItem("GEMINI_MODEL", model);
+          return text;
         }
+        // If error is invalid API key (400/403), stop trying other models immediately
+        if (data?.error?.status === "INVALID_ARGUMENT" || data?.error?.status === "PERMISSION_DENIED") {
+          throw new Error(data.error.message);
+        }
+      }
+
+      // Dynamic discovery: query Google's models list directly with user's key
+      const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+      const listData = await listRes.json();
+      const found = (listData.models || []).find(m =>
+        (m.supportedGenerationMethods || []).includes("generateContent") &&
+        m.name.includes("flash")
+      ) || (listData.models || []).find(m =>
+        (m.supportedGenerationMethods || []).includes("generateContent")
+      );
+
+      if (found) {
+        const cleanName = found.name.replace("models/", "");
+        const retryRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanName}:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ parts: [{ text: promptText }] }]
+          })
+        });
+        const retryData = await retryRes.json();
+        const retryText = retryData?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (retryText) {
+          workingGeminiModel = cleanName;
+          localStorage.setItem("GEMINI_MODEL", cleanName);
+          return retryText;
+        }
+      }
+      throw new Error("No active Gemini model responded.");
+    }
+
+    // 9. Keyless CORS-Safe Internet Search Backup (Wikipedia + DuckDuckGo)
+    async function searchWebSummary(question) {
+      const topic = question
+        .replace(/^(what is|who is|tell me about|explain|define|where is|when was|kya hai|kaun hai)\s+/i, "")
+        .replace(/\?/g, "")
+        .trim();
+
+      // Try Wikipedia REST API (Supports CORS natively)
+      try {
+        const searchRes = await fetch(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(topic)}&limit=1&namespace=0&format=json&origin=*`);
+        const searchJson = await searchRes.json();
+        const bestTitle = searchJson?.[1]?.[0];
+        if (bestTitle) {
+          const sumRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(bestTitle)}`);
+          if (sumRes.ok) {
+            const sumJson = await sumRes.json();
+            if (sumJson.extract) {
+              const firstTwoSentences = sumJson.extract.split(". ").slice(0, 2).join(". ");
+              return "जी ज़रूर! " + firstTwoSentences;
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Try DuckDuckGo Instant Answer API
+      try {
+        const ddgRes = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(topic)}&format=json&no_html=1&skip_disambig=1`);
+        const ddgJson = await ddgRes.json();
+        if (ddgJson.AbstractText) {
+          const shortAns = ddgJson.AbstractText.split(". ").slice(0, 2).join(". ");
+          return "जी, " + shortAns;
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    // 10. Main Input Processor
+    async function processInput(promptText) {
+      const instant = checkInstantOrOffline(promptText);
+      if (instant) {
+        executeRobotResponse(instant.reply, instant.action);
+        return;
       }
 
       faceStage.className = "face-stage thinking";
@@ -529,60 +607,32 @@
 
       const sysPrompt = "You are Khushi, a sweet, gentle, polite female AI robot assistant in India created by Sahil. Answer every question clearly, warmly, and sweetly in 1 to 2 short sentences. Naturally mix gentle Hindi words or short Hindi phrases (written in Devanagari script like नमस्ते, जी ज़रूर, मैं बताती हूँ) with English so it sounds sweet and natural. End your reply with one tag: [H] greeting, [F] forward, [B] back, [L] left, [R] right, or [S] normal answer.";
 
-      // Stage A: Try Gemini API if user entered a key
+      // Stage 1: Gemini API with automatic active-model resolution
       if (navigator.onLine && apiKey) {
         try {
-          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: sysPrompt }] },
-              contents: [{ parts: [{ text: promptText }] }]
-            })
-          });
-          const data = await response.json();
-          if (data.error) {
-            subtitle.textContent = `Key Error: ${data.error.message} (switching to free AI...)`;
-            throw new Error(data.error.message);
-          }
-          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (raw) {
-            const match = raw.match(/\[([HFBLRS]+)\]/i);
-            executeRobotResponse(raw.replace(/\[[HFBLRS]+\]/gi, "").trim(), match ? match[1].toUpperCase() : "S");
-            return;
-          }
-        } catch (e) {
-          // Fall through to Stage B (Free Keyless AI)
+          const raw = await callGeminiWithAutoModel(promptText, sysPrompt);
+          const match = raw.match(/\[([HFBLRS]+)\]/i);
+          executeRobotResponse(raw.replace(/\[[HFBLRS]+\]/gi, "").trim(), match ? match[1].toUpperCase() : "S");
+          return;
+        } catch (err) {
+          subtitle.textContent = `Gemini Notice: ${err.message}`;
         }
       }
 
-      // Stage B: Free Keyless Online AI (Works without any API key!)
+      // Stage 2: Keyless Wikipedia / Web Knowledge Fallback (Works with internet even without a key!)
       if (navigator.onLine) {
-        try {
-          const url = `https://text.pollinations.ai/${encodeURIComponent(promptText)}?system=${encodeURIComponent(sysPrompt)}&model=openai`;
-          const res = await fetch(url);
-          if (res.ok) {
-            const raw = await res.text();
-            if (raw && raw.trim().length > 0 && !raw.includes("<!DOCTYPE")) {
-              const match = raw.match(/\[([HFBLRS]+)\]/i);
-              executeRobotResponse(raw.replace(/\[[HFBLRS]+\]/gi, "").trim(), match ? match[1].toUpperCase() : "S");
-              return;
-            }
-          }
-        } catch (e) {
-          // Fall through to Stage C
+        const webAns = await searchWebSummary(promptText);
+        if (webAns) {
+          executeRobotResponse(webAns, "S");
+          return;
         }
       }
 
-      // Stage C: Offline Smart Fallback
-      if (instant) {
-        executeRobotResponse(instant.reply, instant.action);
-      } else {
-        executeRobotResponse("माफ़ कीजिए दोस्त, अभी मेरा इंटरनेट थोड़ा धीमा है, please check your Wi-Fi or mobile data so I can answer that!", "S");
-      }
+      // Stage 3: Offline Fallback
+      executeRobotResponse("माफ़ कीजिए दोस्त, अभी मुझे इसका जवाब नहीं मिल पाया, please check your API key or internet connection!", "S");
     }
 
-    // 9. Speak Gently in Sweet Female Voice & Move Robot
+    // 11. Speak Gently in Sweet Female Voice & Move Robot
     function executeRobotResponse(spokenText, action) {
       subtitle.textContent = spokenText;
       sendToArduino(action);
@@ -599,7 +649,6 @@
         utter.lang = hasHindi ? "hi-IN" : "en-IN";
       }
 
-      // Gentle, sweet female vocal settings
       utter.pitch = 1.18;
       utter.rate = 0.94;
       utter.volume = 1.0;
