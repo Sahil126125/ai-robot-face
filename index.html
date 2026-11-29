@@ -3,91 +3,158 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI Robot Face</title>
+  <title>Khushi AI Robot</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: radial-gradient(circle at center, #0e1a2b 0%, #05080f 100%);
+      background: radial-gradient(circle at center, #112238 0%, #05080f 100%);
       color: #e0f7ff;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       width: 100vw; height: 100vh; overflow: hidden;
       display: flex; flex-direction: column; justify-content: space-between;
       user-select: none;
     }
+
     #rotateOverlay {
       display: none; position: fixed; inset: 0; background: #05080f; z-index: 999;
       flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 24px; gap: 16px; color: #00f0ff;
     }
     @media screen and (orientation: portrait) { #rotateOverlay { display: flex; } }
+
     .hud-top {
-      position: fixed; top: 10px; left: 14px; right: 14px;
+      position: fixed; top: 12px; left: 16px; right: 16px;
       display: flex; justify-content: space-between; align-items: center; z-index: 20;
     }
     .hud-group { display: flex; gap: 8px; align-items: center; }
+
     .btn {
-      background: rgba(13, 27, 42, 0.85); color: #00f0ff;
-      border: 1px solid rgba(0, 240, 255, 0.5); padding: 6px 12px;
+      background: rgba(13, 27, 42, 0.88); color: #00f0ff;
+      border: 1px solid rgba(0, 240, 255, 0.45); padding: 7px 14px;
       border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer;
+      backdrop-filter: blur(6px); transition: all 0.2s ease;
     }
-    .btn.connected { border-color: #00ff88; color: #00ff88; }
+    .btn:active { transform: scale(0.95); }
+    .btn.connected { border-color: #00ff88; color: #00ff88; box-shadow: 0 0 12px rgba(0, 255, 136, 0.25); }
+
     .badge {
-      font-size: 11px; padding: 4px 10px; border-radius: 12px;
+      font-size: 11px; padding: 5px 11px; border-radius: 14px;
       background: rgba(255, 255, 255, 0.08); color: #9be7ff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .badge.offline { color: #ffaa00; border: 1px solid rgba(255, 170, 0, 0.4); }
+    .badge.offline { color: #ffaa00; border-color: rgba(255, 170, 0, 0.45); }
+
     .face-stage {
       flex: 1; display: flex; flex-direction: column;
       justify-content: center; align-items: center; position: relative;
     }
-    .upper-face { display: flex; gap: 130px; align-items: center; margin-bottom: 28px; }
-    .eye-unit { display: flex; flex-direction: column; align-items: center; gap: 14px; position: relative; }
+
+    .upper-face {
+      display: flex; gap: 135px; align-items: center; margin-bottom: 26px;
+    }
+
+    .eye-unit {
+      display: flex; flex-direction: column; align-items: center; gap: 14px; position: relative;
+    }
+
     .brow {
-      width: 110px; height: 12px; background: #00f0ff; border-radius: 10px;
-      box-shadow: 0 0 15px rgba(0, 240, 255, 0.5); transition: transform 0.25s ease, background 0.25s ease;
+      width: 114px; height: 12px; background: #00f0ff; border-radius: 10px;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.55);
+      transition: transform 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
     }
-    .face-stage.thinking .brow.left { transform: rotate(12deg) translateY(6px); background: #ffaa00; }
-    .face-stage.thinking .brow.right { transform: rotate(-16deg) translateY(-4px); background: #ffaa00; }
-    .face-stage.happy .brow, .face-stage.listening .brow { transform: translateY(-8px); background: #00ff88; }
+    .face-stage.thinking .brow.left { transform: rotate(12deg) translateY(6px); background: #ffaa00; box-shadow: 0 0 18px rgba(255, 170, 0, 0.55); }
+    .face-stage.thinking .brow.right { transform: rotate(-16deg) translateY(-4px); background: #ffaa00; box-shadow: 0 0 18px rgba(255, 170, 0, 0.55); }
+    .face-stage.happy .brow, .face-stage.listening .brow { transform: translateY(-9px); background: #00ff88; box-shadow: 0 0 18px rgba(0, 255, 136, 0.55); }
+
     .eyeball {
-      width: 125px; height: 125px; background: #fff; border-radius: 50%;
+      width: 128px; height: 128px; background: #ffffff; border-radius: 50%;
       position: relative; overflow: hidden; display: flex; justify-content: center; align-items: center;
-      box-shadow: 0 0 35px rgba(0, 240, 255, 0.45);
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.45), inset 0 -8px 16px rgba(0, 40, 70, 0.2);
     }
+
     .iris {
-      width: 72px; height: 72px; background: radial-gradient(circle, #005577 20%, #00d9ff 85%);
-      border-radius: 50%; display: flex; justify-content: center; align-items: center; transition: transform 0.35s ease;
+      width: 74px; height: 74px;
+      background: radial-gradient(circle, #004466 18%, #00d9ff 85%);
+      border-radius: 50%; display: flex; justify-content: center; align-items: center;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
     }
-    .pupil { width: 34px; height: 34px; background: #050a14; border-radius: 50%; position: relative; }
-    .pupil::after { content: ""; position: absolute; top: 5px; right: 6px; width: 11px; height: 11px; background: #fff; border-radius: 50%; }
-    .eyelid { position: absolute; top: -100%; left: 0; width: 100%; height: 100%; background: #091220; transition: top 0.09s ease; z-index: 5; }
+    .face-stage.listening .iris { background: radial-gradient(circle, #004d2e 18%, #00ff88 85%); }
+    .face-stage.thinking .iris { background: radial-gradient(circle, #663d00 18%, #ffaa00 85%); }
+
+    .pupil {
+      width: 34px; height: 34px; background: #050a14; border-radius: 50%; position: relative;
+    }
+    .pupil::after {
+      content: ""; position: absolute; top: 5px; right: 6px;
+      width: 11px; height: 11px; background: #ffffff; border-radius: 50%;
+    }
+    .pupil::before {
+      content: ""; position: absolute; bottom: 6px; left: 7px;
+      width: 5px; height: 5px; background: rgba(255, 255, 255, 0.7); border-radius: 50%;
+    }
+
+    .eyelid {
+      position: absolute; top: -102%; left: 0; width: 100%; height: 100%;
+      background: #091220; transition: top 0.09s ease; z-index: 5;
+    }
     .eyeball.blink .eyelid { top: 0%; }
-    .cheek-cut { position: absolute; bottom: -45px; width: 140px; height: 55px; background: #091220; border-radius: 50%; transition: bottom 0.25s ease; z-index: 4; }
-    .face-stage.happy .cheek-cut { bottom: -18px; }
-    .face-stage.listening .iris { background: radial-gradient(circle, #005533 20%, #00ff88 85%); }
-    .face-stage.thinking .iris { background: radial-gradient(circle, #663d00 20%, #ffaa00 85%); }
-    .mouth-wrap { height: 75px; display: flex; justify-content: center; align-items: center; }
-    .mouth {
-      width: 96px; height: 16px; background: #2b0914; border: 4px solid #ff6b8b;
-      border-radius: 12px 12px 45px 45px; position: relative; overflow: hidden;
-      transition: height 0.08s ease, width 0.08s ease;
+
+    .cheek-cut {
+      position: absolute; bottom: -46px; width: 144px; height: 56px;
+      background: #091220; border-radius: 50%; transition: bottom 0.25s ease; z-index: 4;
     }
-    .tongue { position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%); width: 54px; height: 28px; background: #ff4d6d; border-radius: 50%; }
-    .face-stage.happy .mouth { width: 115px; height: 36px; border-radius: 10px 10px 60px 60px; }
+    .face-stage.happy .cheek-cut { bottom: -16px; }
+
+    .blush {
+      position: absolute; bottom: -18px; width: 44px; height: 16px;
+      background: radial-gradient(circle, rgba(255, 95, 140, 0.55) 0%, transparent 75%);
+      border-radius: 50%; opacity: 0; transition: opacity 0.3s ease;
+    }
+    .face-stage.happy .blush, .face-stage.listening .blush { opacity: 1; }
+
+    .mouth-wrap {
+      height: 78px; display: flex; justify-content: center; align-items: center;
+    }
+
+    .mouth {
+      width: 98px; height: 18px; background: #2b0914; border: 4px solid #ff6b8b;
+      border-radius: 12px 12px 46px 46px; position: relative; overflow: hidden;
+      box-shadow: 0 0 18px rgba(255, 107, 139, 0.35);
+      transition: height 0.08s ease, width 0.08s ease, border-radius 0.2s ease;
+    }
+    .tongue {
+      position: absolute; bottom: -14px; left: 50%; transform: translateX(-50%);
+      width: 56px; height: 28px; background: #ff4d6d; border-radius: 50%;
+    }
+    .face-stage.happy .mouth {
+      width: 118px; height: 38px; border-radius: 10px 10px 60px 60px;
+    }
+
     .hud-bottom {
-      position: fixed; bottom: 10px; left: 16px; right: 16px;
+      position: fixed; bottom: 12px; left: 16px; right: 16px;
       display: flex; justify-content: space-between; align-items: center; gap: 12px; z-index: 20;
     }
+
     #subtitle {
-      font-size: 14px; color: #cbeeff; background: rgba(5, 10, 20, 0.7);
-      padding: 6px 14px; border-radius: 16px; max-width: 78%;
+      font-size: 14px; color: #d8f3ff; background: rgba(5, 10, 20, 0.78);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      padding: 8px 16px; border-radius: 18px; max-width: 80%;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    #micBtn { width: 52px; height: 52px; border-radius: 50%; font-size: 22px; display: flex; justify-content: center; align-items: center; }
+
+    #micBtn {
+      width: 56px; height: 56px; border-radius: 50%; font-size: 24px;
+      display: flex; justify-content: center; align-items: center;
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
+    }
   </style>
 </head>
 <body>
-  <div id="rotateOverlay"><h2>🔄 Rotate Phone Horizontally</h2><p>Turn mobile sideways for the robot face.</p></div>
+  <div id="rotateOverlay">
+    <h2>🔄 Rotate Phone Horizontally</h2>
+    <p>Turn mobile sideways for Khushi's robot face.</p>
+  </div>
+
   <div class="hud-top">
     <div class="hud-group">
       <button class="btn" id="usbBtn" onclick="connectUSB()">🔌 Arduino USB</button>
@@ -99,15 +166,35 @@
       <button class="btn" onclick="setApiKey()">🔑 Key</button>
     </div>
   </div>
+
   <div class="face-stage" id="faceStage">
     <div class="upper-face">
-      <div class="eye-unit"><div class="brow left"></div><div class="eyeball" id="eyeL"><div class="eyelid"></div><div class="iris" id="irisL"><div class="pupil"></div></div><div class="cheek-cut"></div></div></div>
-      <div class="eye-unit"><div class="brow right"></div><div class="eyeball" id="eyeR"><div class="eyelid"></div><div class="iris" id="irisR"><div class="pupil"></div></div><div class="cheek-cut"></div></div></div>
+      <div class="eye-unit">
+        <div class="brow left"></div>
+        <div class="eyeball" id="eyeL">
+          <div class="eyelid"></div>
+          <div class="iris" id="irisL"><div class="pupil"></div></div>
+          <div class="cheek-cut"></div>
+        </div>
+        <div class="blush"></div>
+      </div>
+      <div class="eye-unit">
+        <div class="brow right"></div>
+        <div class="eyeball" id="eyeR">
+          <div class="eyelid"></div>
+          <div class="iris" id="irisR"><div class="pupil"></div></div>
+          <div class="cheek-cut"></div>
+        </div>
+        <div class="blush"></div>
+      </div>
     </div>
-    <div class="mouth-wrap"><div class="mouth" id="mouth"><div class="tongue"></div></div></div>
+    <div class="mouth-wrap">
+      <div class="mouth" id="mouth"><div class="tongue"></div></div>
+    </div>
   </div>
+
   <div class="hud-bottom">
-    <div id="subtitle">Tap 🔌 Arduino USB, then tap 🎤 to talk</div>
+    <div id="subtitle">Tap 🔌 Arduino USB, then tap 🎤 to talk with Khushi</div>
     <button class="btn" id="micBtn" onclick="toggleListen()">🎤</button>
   </div>
 
@@ -118,6 +205,7 @@
     let micActiveUntil = 0;
     let micTimer = null;
     let availableVoices = [];
+    let chatHistory = [];
 
     const faceStage = document.getElementById("faceStage");
     const subtitle = document.getElementById("subtitle");
@@ -125,8 +213,10 @@
     const netBadge = document.getElementById("netBadge");
     const mouth = document.getElementById("mouth");
     const micBtn = document.getElementById("micBtn");
+    const irisL = document.getElementById("irisL");
+    const irisR = document.getElementById("irisR");
 
-    // Preload voices so sweet female voice is ready immediately
+    // 1. Preload & Pick Sweet Gentle Female Voice
     function loadVoices() {
       availableVoices = window.speechSynthesis.getVoices();
     }
@@ -137,32 +227,61 @@
 
     function pickSweetFemaleVoice(hasHindi) {
       if (!availableVoices.length) availableVoices = window.speechSynthesis.getVoices();
-      const femaleHints = ["female", "woman", "sangeeta", "lekha", "heera", "kalpana", "veena", "neerja", "swara", "raveena", "aditi", "google हिन्दी", "google uk english female"];
-      
-      // 1. If reply contains Hindi script, prefer Hindi female voice
+      const femaleKeywords = [
+        "female", "woman", "sangeeta", "lekha", "heera", "kalpana",
+        "veena", "neerja", "swara", "raveena", "aditi", "google हिन्दी",
+        "google uk english female", "samantha", "zira"
+      ];
+
       if (hasHindi) {
-        const hiVoice = availableVoices.find(v => v.lang.toLowerCase().includes("hi"));
-        if (hiVoice) return hiVoice;
+        const hiFemale = availableVoices.find(v =>
+          v.lang.toLowerCase().includes("hi") &&
+          femaleKeywords.some(k => v.name.toLowerCase().includes(k))
+        );
+        if (hiFemale) return hiFemale;
+        const hiAny = availableVoices.find(v => v.lang.toLowerCase().includes("hi"));
+        if (hiAny) return hiAny;
       }
-      // 2. Prefer Indian English female voice
+
       const inFemale = availableVoices.find(v =>
         v.lang.toLowerCase().includes("en-in") &&
-        femaleHints.some(h => v.name.toLowerCase().includes(h))
+        femaleKeywords.some(k => v.name.toLowerCase().includes(k))
       );
       if (inFemale) return inFemale;
 
-      // 3. Any Indian English voice (Google's default en-IN on Android is female)
       const inAny = availableVoices.find(v => v.lang.toLowerCase().includes("en-in"));
       if (inAny) return inAny;
 
-      // 4. Any English female voice
       const enFemale = availableVoices.find(v =>
         v.lang.toLowerCase().startsWith("en") &&
-        femaleHints.some(h => v.name.toLowerCase().includes(h))
+        femaleKeywords.some(k => v.name.toLowerCase().includes(k))
       );
       return enFemale || availableVoices[0] || null;
     }
 
+    // 2. Natural Blinking & Subtle Eye Movement
+    setInterval(() => {
+      document.getElementById("eyeL").classList.add("blink");
+      document.getElementById("eyeR").classList.add("blink");
+      setTimeout(() => {
+        document.getElementById("eyeL").classList.remove("blink");
+        document.getElementById("eyeR").classList.remove("blink");
+      }, 130);
+    }, 3600);
+
+    setInterval(() => {
+      if (isListening || window.speechSynthesis.speaking) {
+        irisL.style.transform = "translate(0px, 0px)";
+        irisR.style.transform = "translate(0px, 0px)";
+        return;
+      }
+      const dx = Math.floor(Math.random() * 16) - 8;
+      const dy = Math.floor(Math.random() * 10) - 5;
+      irisL.style.transform = `translate(${dx}px, ${dy}px)`;
+      irisR.style.transform = `translate(${dx}px, ${dy}px)`;
+    }, 2400);
+
+    // 3. Fullscreen & Status Badges
     async function goFullscreen() {
       try {
         await document.documentElement.requestFullscreen();
@@ -171,11 +290,11 @@
     }
 
     function updateNetworkBadge() {
-      if (navigator.onLine && apiKey) {
-        netBadge.textContent = "🟢 AI Online";
+      if (navigator.onLine) {
+        netBadge.textContent = apiKey ? "🟢 Gemini AI" : "🟢 Smart AI";
         netBadge.classList.remove("offline");
       } else {
-        netBadge.textContent = "🟠 Smart Offline";
+        netBadge.textContent = "🟠 Offline Mode";
         netBadge.classList.add("offline");
       }
     }
@@ -184,7 +303,7 @@
     updateNetworkBadge();
 
     function setApiKey() {
-      const key = prompt("Enter your Gemini API Key (for full AI answers):", apiKey);
+      const key = prompt("Enter Gemini API Key (or leave blank to use built-in free AI):", apiKey);
       if (key !== null) {
         apiKey = key.trim();
         localStorage.setItem("GEMINI_KEY", apiKey);
@@ -192,15 +311,7 @@
       }
     }
 
-    setInterval(() => {
-      document.getElementById("eyeL").classList.add("blink");
-      document.getElementById("eyeR").classList.add("blink");
-      setTimeout(() => {
-        document.getElementById("eyeL").classList.remove("blink");
-        document.getElementById("eyeR").classList.remove("blink");
-      }, 130);
-    }, 3800);
-
+    // 4. Termux Local USB Bridge (127.0.0.1:8765)
     async function connectUSB() {
       try {
         const res = await fetch("http://127.0.0.1:8765/");
@@ -208,9 +319,10 @@
           const btn = document.getElementById("usbBtn");
           btn.textContent = "✅ Termux Connected";
           btn.classList.add("connected");
+          executeRobotResponse("नमस्ते! Arduino connected successfully!", "H");
         }
       } catch (e) {
-        alert("Bridge not running! Start bridge.py in Termux Session 1 first.");
+        alert("Bridge not running! Start bridge.py in Termux Session 1 first, and make sure this page is opened via http://127.0.0.1:8000");
       }
     }
 
@@ -221,20 +333,22 @@
       } catch (err) {}
     }
 
+    // 5. Talking Mouth Animation
     function startTalkingMouth() {
       clearInterval(mouthTimer);
       mouthTimer = setInterval(() => {
         mouth.style.height = (14 + Math.floor(Math.random() * 44)) + "px";
         mouth.style.width = (78 + Math.floor(Math.random() * 34)) + "px";
-      }, 110);
+      }, 105);
     }
 
     function stopTalkingMouth() {
       clearInterval(mouthTimer);
-      mouth.style.height = "16px";
-      mouth.style.width = "96px";
+      mouth.style.height = "18px";
+      mouth.style.width = "98px";
     }
 
+    // 6. 2-Minute (120s) Continuous Speech Recognition
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const recognition = SpeechRecognition ? new SpeechRecognition() : null;
 
@@ -273,9 +387,9 @@
       };
 
       recognition.onresult = async (e) => {
-        const t = e.results[0][0].transcript;
-        subtitle.textContent = `You: "${t}"`;
-        await processInput(t);
+        const transcript = e.results[0][0].transcript;
+        subtitle.textContent = `You: "${transcript}"`;
+        await processInput(transcript);
       };
 
       recognition.onerror = () => {
@@ -295,7 +409,7 @@
     }
 
     function toggleListen() {
-      if (!recognition) return alert("Speech recognition not supported.");
+      if (!recognition) return alert("Speech recognition not supported in this browser.");
       window.speechSynthesis.cancel();
       stopTalkingMouth();
 
@@ -323,16 +437,16 @@
       startMicSession();
     }
 
-    // Smart Offline + Bilingual (English + sweet Hindi) Fallback Brain
-    function offlineBrain(text) {
+    // 7. Instant Command & Rich Offline Knowledge Base (Never says "I heard...")
+    function checkInstantOrOffline(text) {
       const q = text.toLowerCase().trim();
 
-      // Robot Movement & Handshake Commands
-      if (q.includes("hello") || q.includes("hi ") || q === "hi" || q.includes("namaste") || q.includes("shake")) {
+      // Physical Robot Commands (Instant response without network delay)
+      if (q.includes("hello") || q === "hi" || q.startsWith("hi ") || q.includes("namaste") || q.includes("shake")) {
         return { reply: "नमस्ते दोस्त! Hello! So lovely to meet you!", action: "H" };
       }
       if (q.includes("forward") || q.includes("aage") || q.includes("come here")) {
-        return { reply: "जी ज़रूर! Moving forward right now.", action: "F" };
+        return { reply: "जी ज़रूर! Moving forward now.", action: "F" };
       }
       if (q.includes("back") || q.includes("peeche") || q.includes("reverse")) {
         return { reply: "Okay, मैं पीछे जा रही हूँ, backing up carefully!", action: "B" };
@@ -347,79 +461,128 @@
         return { reply: "जी, रुक गई! Stopping right here.", action: "S" };
       }
 
-      // Conversational & General Questions (Offline Answers)
-      if (q.includes("how are you") || q.includes("kaise ho") || q.includes("kaisi ho")) {
-        return { reply: "मैं बिल्कुल ठीक हूँ, thank you! How are you doing today?", action: "H" };
-      }
+      // Personal & Identity Questions
       if (q.includes("your name") || q.includes("who are you") || q.includes("tum kaun") || q.includes("naam kya")) {
-        return { reply: "मेरा नाम खुशी है! I am your friendly AI assistant robot.", action: "H" };
+        return { reply: "मेरा नाम देवी  है! I am Devi, your sweet AI robot friend.", action: "H" };
       }
-      if (q.includes("who made you") || q.includes("kisne banaya") || q.includes("creator")) {
+      if (q.includes("who made you") || q.includes("kisne banaya") || q.includes("creator") || q.includes("owner")) {
         return { reply: "मुझे साहिल ने बड़े प्यार से बनाया है! Sahil created me.", action: "H" };
       }
+      if (q.includes("how are you") || q.includes("kaise ho") || q.includes("kaisi ho")) {
+        return { reply: "मैं बिल्कुल ठीक हूँ, thank you! आप कैसे हैं?", action: "H" };
+      }
+
+      // Time, Date & Basic Math
       if (q.includes("time") || q.includes("samay") || q.includes("kitne baje")) {
         const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
         return { reply: "अभी समय है " + now + ". It is " + now + " right now.", action: "S" };
       }
-      if (q.includes("date") || q.includes("tarikh") || q.includes("today")) {
-        const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+      if (q.includes("date") || q.includes("tarikh") || q.includes("today") || q.includes("day")) {
+        const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
         return { reply: "Today is " + today + ", जी!", action: "S" };
+      }
+
+      // Simple Math Evaluator (e.g. "what is 25 plus 17" or "12 * 8")
+      const mathClean = q.replace(/plus/g, "+").replace(/minus/g, "-").replace(/into|multiply by|times|x/g, "*").replace(/divided by|divide/g, "/");
+      const mathMatch = mathClean.match(/(\d+(?:\.\d+)?)\s*([\+\-\*\/])\s*(\d+(?:\.\d+)?)/);
+      if (mathMatch) {
+        const a = parseFloat(mathMatch[1]), op = mathMatch[2], b = parseFloat(mathMatch[3]);
+        let ans = op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : (b !== 0 ? (a / b).toFixed(2) : "undefined");
+        return { reply: `इसका जवाब ${ans} है! The answer is ${ans}.`, action: "S" };
+      }
+
+      // General Knowledge & Fun (Offline Backup)
+      if (q.includes("capital of india") || q.includes("bharat ki rajdhani")) {
+        return { reply: "भारत की राजधानी नई दिल्ली है! The capital of India is New Delhi.", action: "S" };
+      }
+      if (q.includes("prime minister") || q.includes("pradhan mantri")) {
+        return { reply: "India's Prime Minister is Shri Narendra Modi ji.", action: "S" };
+      }
+      if (q.includes("joke") || q.includes("chutkula") || q.includes("funny")) {
+        return { reply: "Why did the robot go on vacation? Because he needed to recharge his batteries! हाहा!", action: "H" };
       }
       if (q.includes("thank")) {
         return { reply: "You are most welcome! आपका बहुत-बहुत स्वागत है!", action: "H" };
       }
       if (q.includes("love you") || q.includes("cute") || q.includes("sweet")) {
-        return { reply: "Aww, thank you so much! आप बहुत प्यारे हैं!", action: "H" };
-      }
-      if (q.includes("joke") || q.includes("chutkula") || q.includes("funny")) {
-        return { reply: "Why did the robot go on vacation? Because he needed to recharge his batteries! हाहा!", action: "H" };
+        return { reply: "Aww, thank you so much! आप भी बहुत प्यारे हैं!", action: "H" };
       }
 
-      // Default gentle prompt if online AI key is missing for deep questions
-      return {
-        reply: "जी, आपने पूछा " + text + ". For full AI answers, please add your Gemini Key at the top right!",
-        action: "S"
-      };
+      return null; // Let Online AI answer all other open questions!
     }
 
+    // 8. Multi-Stage AI Brain (Gemini Key -> Free Online AI -> Smart Offline Fallback)
     async function processInput(promptText) {
-      if (!navigator.onLine || !apiKey) {
-        const res = offlineBrain(promptText);
-        executeRobotResponse(res.reply, res.action);
-        return;
+      // First check if it's a direct robot movement or instant offline query
+      const instant = checkInstantOrOffline(promptText);
+      if (instant && (!navigator.onLine || ["H", "F", "B", "L", "R", "S"].includes(instant.action) && !promptText.includes("?"))) {
+        // If it's a pure movement command ("move forward", "turn left", "stop", "hello"), execute immediately!
+        const isPureCmd = /(hello|hi|namaste|shake|forward|aage|back|peeche|left|baaye|right|daaye|stop|ruko)/i.test(promptText);
+        if (isPureCmd || !navigator.onLine) {
+          executeRobotResponse(instant.reply, instant.action);
+          return;
+        }
       }
 
       faceStage.className = "face-stage thinking";
       statusBadge.textContent = "Thinking...";
 
-      try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: {
-              parts: [{
-                text: "You are Khushi, a sweet, gentle, polite female AI robot assistant in India. Answer every question clearly and warmly in 1 to 2 short sentences. Naturally mix gentle Hindi words or short Hindi sentences (written in Devanagari script like नमस्ते, जी ज़रूर, मैं आपकी मदद करूँगी) with English so it sounds sweet and natural. Always end your reply with one action tag: [H] for greeting/handshake, [F] for move forward, [B] for move backward, [L] for turn left, [R] for turn right, or [S] for normal conversation."
-              }]
-            },
-            contents: [{ parts: [{ text: promptText }] }]
-          })
-        });
+      const sysPrompt = "You are Khushi, a sweet, gentle, polite female AI robot assistant in India created by Sahil. Answer every question clearly, warmly, and sweetly in 1 to 2 short sentences. Naturally mix gentle Hindi words or short Hindi phrases (written in Devanagari script like नमस्ते, जी ज़रूर, मैं बताती हूँ) with English so it sounds sweet and natural. End your reply with one tag: [H] greeting, [F] forward, [B] back, [L] left, [R] right, or [S] normal answer.";
 
-        const data = await response.json();
-        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!raw) throw new Error("Empty AI response");
+      // Stage A: Try Gemini API if user entered a key
+      if (navigator.onLine && apiKey) {
+        try {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sysPrompt }] },
+              contents: [{ parts: [{ text: promptText }] }]
+            })
+          });
+          const data = await response.json();
+          if (data.error) {
+            subtitle.textContent = `Key Error: ${data.error.message} (switching to free AI...)`;
+            throw new Error(data.error.message);
+          }
+          const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (raw) {
+            const match = raw.match(/\[([HFBLRS]+)\]/i);
+            executeRobotResponse(raw.replace(/\[[HFBLRS]+\]/gi, "").trim(), match ? match[1].toUpperCase() : "S");
+            return;
+          }
+        } catch (e) {
+          // Fall through to Stage B (Free Keyless AI)
+        }
+      }
 
-        const match = raw.match(/\[([HFBLRS]+)\]/i);
-        const cleanReply = raw.replace(/\[[HFBLRS]+\]/gi, "").trim();
-        const action = match ? match[1].toUpperCase() : "S";
-        executeRobotResponse(cleanReply, action);
-      } catch (e) {
-        const res = offlineBrain(promptText);
-        executeRobotResponse(res.reply, res.action);
+      // Stage B: Free Keyless Online AI (Works without any API key!)
+      if (navigator.onLine) {
+        try {
+          const url = `https://text.pollinations.ai/${encodeURIComponent(promptText)}?system=${encodeURIComponent(sysPrompt)}&model=openai`;
+          const res = await fetch(url);
+          if (res.ok) {
+            const raw = await res.text();
+            if (raw && raw.trim().length > 0 && !raw.includes("<!DOCTYPE")) {
+              const match = raw.match(/\[([HFBLRS]+)\]/i);
+              executeRobotResponse(raw.replace(/\[[HFBLRS]+\]/gi, "").trim(), match ? match[1].toUpperCase() : "S");
+              return;
+            }
+          }
+        } catch (e) {
+          // Fall through to Stage C
+        }
+      }
+
+      // Stage C: Offline Smart Fallback
+      if (instant) {
+        executeRobotResponse(instant.reply, instant.action);
+      } else {
+        executeRobotResponse("माफ़ कीजिए दोस्त, अभी मेरा इंटरनेट थोड़ा धीमा है, please check your Wi-Fi or mobile data so I can answer that!", "S");
       }
     }
 
+    // 9. Speak Gently in Sweet Female Voice & Move Robot
     function executeRobotResponse(spokenText, action) {
       subtitle.textContent = spokenText;
       sendToArduino(action);
@@ -428,6 +591,7 @@
       const hasHindi = /[\u0900-\u097F]/.test(spokenText);
       const utter = new SpeechSynthesisUtterance(spokenText);
       const chosenVoice = pickSweetFemaleVoice(hasHindi);
+
       if (chosenVoice) {
         utter.voice = chosenVoice;
         utter.lang = chosenVoice.lang;
@@ -435,7 +599,7 @@
         utter.lang = hasHindi ? "hi-IN" : "en-IN";
       }
 
-      // Sweet, gentle lady voice tuning
+      // Gentle, sweet female vocal settings
       utter.pitch = 1.18;
       utter.rate = 0.94;
       utter.volume = 1.0;
